@@ -6,11 +6,10 @@ const MedicationsTable = ({ medications, setMedications }) => {
   const [editingIndex, setEditingIndex] = useState(null);
   const [editName, setEditName] = useState('');
   const [editDosage, setEditDosage] = useState('');
+  const [confirmingIndex, setConfirmingIndex] = useState(null);
 
   const [newName, setNewName] = useState('');
   const [newDosage, setNewDosage] = useState('');
-
-  const iconOutline = { filter: 'drop-shadow(1px 1px 0 #000) drop-shadow(-1px 1px 0 #000) drop-shadow(1px -1px 0 #000) drop-shadow(-1px -1px 0 #000)' };
 
   const handleAdd = () => {
     if (!newName) return;
@@ -33,10 +32,9 @@ const MedicationsTable = ({ medications, setMedications }) => {
   };
 
   const handleDelete = (index) => {
-    if (window.confirm("Are you sure you want to delete this medication?")) {
-      const updated = medications.filter((_, i) => i !== index);
-      setMedications(updated);
-    }
+    const updated = medications.filter((_, i) => i !== index);
+    setMedications(updated);
+    setConfirmingIndex(null);
   };
 
   return (
@@ -61,8 +59,8 @@ const MedicationsTable = ({ medications, setMedications }) => {
           onChange={(e) => setNewDosage(e.target.value)}
           style={{ padding: '8px', borderRadius: '8px', border: '1px solid #ddd', flex: 1, backgroundColor: '#D1E9FF' }}
         />
-        <button onClick={handleAdd} style={{ background: theme.colors.leafGreen, border: 'none', color: 'white', textShadow: '1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000', borderRadius: '8px', padding: '8px', cursor: 'pointer' }}>
-          <Plus size={20} style={iconOutline} />
+        <button onClick={handleAdd} aria-label="Add medication" style={{ background: theme.colors.leafGreen, border: 'none', color: 'white', borderRadius: '8px', padding: '8px', cursor: 'pointer', minWidth: '44px', minHeight: '44px' }}>
+          <Plus size={20} />
         </button>
       </div>
 
@@ -89,16 +87,22 @@ const MedicationsTable = ({ medications, setMedications }) => {
                     <input value={editDosage} onChange={(e) => setEditDosage(e.target.value)} style={{ width: '100%', backgroundColor: '#D1E9FF' }} />
                   ) : med.dosage}
                 </td>
-                <td style={{ padding: '12px 10px', textAlign: 'right' }}>
+                <td style={{ padding: '12px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {editingIndex === index ? (
                     <>
-                      <Check size={18} color={theme.colors.leafGreen} style={{ cursor: 'pointer', marginRight: '10px', ...iconOutline }} onClick={() => handleSaveEdit(index)} />
-                      <X size={18} color={theme.colors.errorRed} style={{ cursor: 'pointer', ...iconOutline }} onClick={() => setEditingIndex(null)} />
+                      <button type="button" aria-label="Save" onClick={() => handleSaveEdit(index)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px' }}><Check size={18} color={theme.colors.leafGreen} /></button>
+                      <button type="button" aria-label="Cancel edit" onClick={() => setEditingIndex(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px' }}><X size={18} color={theme.colors.errorRed} /></button>
                     </>
+                  ) : confirmingIndex === index ? (
+                    <span style={{ fontSize: '0.8rem' }}>
+                      Delete?{' '}
+                      <button type="button" onClick={() => handleDelete(index)} style={{ background: theme.colors.errorRed, color: 'white', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer', fontWeight: 'bold' }}>Yes</button>{' '}
+                      <button type="button" onClick={() => setConfirmingIndex(null)} style={{ background: 'none', border: '1px solid #ccc', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer' }}>No</button>
+                    </span>
                   ) : (
                     <>
-                      <Edit2 size={18} color={theme.colors.accentBlue} style={{ cursor: 'pointer', marginRight: '10px', ...iconOutline }} onClick={() => handleStartEdit(index)} />
-                      <Trash2 size={18} color={theme.colors.errorRed} style={{ cursor: 'pointer', ...iconOutline }} onClick={() => handleDelete(index)} />
+                      <button type="button" aria-label={`Edit ${med.name}`} onClick={() => handleStartEdit(index)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px' }}><Edit2 size={18} color={theme.colors.accentBlue} /></button>
+                      <button type="button" aria-label={`Delete ${med.name}`} onClick={() => setConfirmingIndex(index)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px' }}><Trash2 size={18} color={theme.colors.errorRed} /></button>
                     </>
                   )}
                 </td>
@@ -109,9 +113,11 @@ const MedicationsTable = ({ medications, setMedications }) => {
       </div>
       )}
 
-      <p style={{ marginTop: '15px', fontSize: '0.75rem', color: '#999', fontStyle: 'italic' }}>
-        Source: MyChart/Epic Master File Import
-      </p>
+      {medications.length === 0 && (
+        <p style={{ marginTop: '15px', fontSize: '0.85rem', color: '#666', fontStyle: 'italic' }}>
+          No medications added yet. Add one above, or import a health-history file.
+        </p>
+      )}
     </div>
   );
 };

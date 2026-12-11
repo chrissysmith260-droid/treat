@@ -8,8 +8,6 @@ const MeditationTab = () => {
   const [breathingPhase, setBreathingPhase] = useState('Inhale'); // Inhale, Hold, Exhale
   const [breathCount, setBreathCount] = useState(4);
 
-  const iconOutline = { filter: 'drop-shadow(1px 1px 0 #000) drop-shadow(-1px 1px 0 #000) drop-shadow(1px -1px 0 #000) drop-shadow(-1px -1px 0 #000)' };
-
   // Meditation Timer Logic
   useEffect(() => {
     let interval = null;
@@ -89,19 +87,21 @@ const MeditationTab = () => {
         </div>
 
         <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-          <button 
-            onClick={() => setIsActive(!isActive)} 
-            className="btn" 
+          <button
+            onClick={() => setIsActive(!isActive)}
+            className="btn"
+            aria-label={isActive ? 'Pause meditation timer' : 'Start meditation timer'}
             style={{ background: isActive ? '#FFCDD2' : '#90CAF9', border: 'none', color: isActive ? '#D32F2F' : '#1976D2', width: '60px', height: '60px', borderRadius: '50%' }}
           >
-            {isActive ? <Pause size={24} style={iconOutline} /> : <Play size={24} style={iconOutline} />}
+            {isActive ? <Pause size={24} /> : <Play size={24} />}
           </button>
-          <button 
-            onClick={() => { setIsActive(false); setSeconds(300); }} 
-            className="btn" 
-            style={{ background: '#B3D7FF', border: 'none', width: '60px', height: '60px', borderRadius: '50%' }}
+          <button
+            onClick={() => { setIsActive(false); setSeconds(300); }}
+            className="btn"
+            aria-label="Reset meditation timer to 5 minutes"
+            style={{ background: '#B3D7FF', border: 'none', width: '60px', height: '60px', borderRadius: '50%', color: '#1976D2' }}
           >
-            <RotateCcw size={24} style={iconOutline} />
+            <RotateCcw size={24} />
           </button>
         </div>
         

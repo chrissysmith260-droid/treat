@@ -3,7 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>treat</title>
+    <meta name="description" content="treat — mindfulness and meditation with a medical history log, vitals tracker, and AI report to help you advocate for your health." />
+    <meta name="theme-color" content="#81C784" />
+    <link rel="icon" type="image/png" href="./treat-logo.png" />
+    <link rel="apple-touch-icon" href="./treat-logo.png" />
+    <title>treat — Mindfulness &amp; Medical History</title>
+    <style>
+      /* Critical paint: the finished page background, applied before the
+         bundled CSS/JS arrives, so the first paint is never bare white.
+         Identical to the html rule in src/style.css. */
+      html {
+        min-height: 100%;
+        background-color: #e9f4fb;
+        background-image: linear-gradient(180deg, #edf7ee 0%, #e9f4fb 45%, #e6f1fb 100%);
+        background-attachment: fixed;
+        background-size: cover;
+      }
+      body { margin: 0; min-height: 100vh; }
+      #root { min-height: 100vh; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

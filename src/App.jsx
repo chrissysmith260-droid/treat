@@ -1,32 +1,59 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { CreditCard, Layout, Zap, Activity, ClipboardList, Heart, Wind, Leaf } from 'lucide-react';
-import AIReportCompiler from '../AIReportCompiler.jsx';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { CreditCard, Layout, Zap, Activity, ClipboardList, Heart, Wind } from 'lucide-react';
+import treatLogo from './assets/treat-logo.png';
 import VitalsTracker from '../VitalsTracker.jsx';
 import MeditationTab from '../MeditationTab.jsx';
 import SymptomLogger from '../SymptomLogger.jsx';
 import MedicationsTable from '../MedicationsTable.jsx';
 import AllergiesTable from '../AllergiesTable.jsx';
-import VitalsChart from '../VitalsChart.jsx';
 import LabsTable from '../LabsTable.jsx';
 import AppointmentsTable from '../AppointmentsTable.jsx';
 import NotesTable from '../NotesTable.jsx';
 import MasterFileImport from '../MasterFileImport.jsx';
+// Lazy-load the chart (it pulls in recharts, ~150KB) — it only renders on
+// the Vitals tab, so it stays out of the first-load bundle.
+const VitalsChart = lazy(() => import('../VitalsChart.jsx'));
 import { theme } from './theme'; // Import theme
 import './style.css';
+
+// Lazy-load the report compiler (it pulls in jsPDF) so the first load stays
+// light; it only renders on the AI Report tab.
+const AIReportCompiler = lazy(() => import('../AIReportCompiler.jsx'));
+
+// Persist a list in localStorage so a refresh or closed tab never wipes a
+// user's health logs. Data stays on their own device only.
+function usePersistentState(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    try {
+      const stored = localStorage.getItem(key);
+      return stored ? JSON.parse(stored) : initialValue;
+    } catch {
+      return initialValue;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Storage full or unavailable — keep working in memory.
+    }
+  }, [key, value]);
+  return [value, setValue];
+}
 
 const App = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSubscribed, setIsSubscribed] = useState(() => localStorage.getItem('treat_ai_unlocked') === 'true');
-  
-  // Medical History State
-  const [symptoms, setSymptoms] = useState([]);
-  const [vitalsHistory, setVitalsHistory] = useState([]);
-  const [medications, setMedications] = useState([]);
-  const [allergies, setAllergies] = useState([]);
-  const [appointments, setAppointments] = useState([]);
-  const [labs, setLabs] = useState([]);
-  const [notes, setNotes] = useState([]);
-  
+
+  // Medical History State — persisted on this device.
+  const [symptoms, setSymptoms] = usePersistentState('treat_symptoms', []);
+  const [vitalsHistory, setVitalsHistory] = usePersistentState('treat_vitals', []);
+  const [medications, setMedications] = usePersistentState('treat_medications', []);
+  const [allergies, setAllergies] = usePersistentState('treat_allergies', []);
+  const [appointments, setAppointments] = usePersistentState('treat_appointments', []);
+  const [labs, setLabs] = usePersistentState('treat_labs', []);
+  const [notes, setNotes] = usePersistentState('treat_notes', []);
+
   const handleImport = (data) => {
     if (data.medications) setMedications(prev => [...data.medications, ...prev]);
     if (data.allergies) setAllergies(prev => [...data.allergies, ...prev]);
@@ -34,84 +61,78 @@ const App = () => {
     if (data.appointments) setAppointments(prev => [...data.appointments, ...prev]);
   };
 
-  const activeNavItemStyle = {
-    background: theme.colors.primaryBlue,
-    color: theme.colors.accentBlue,
-    fontWeight: 'bold',
-  };
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: Layout },
+    { id: 'logs', label: 'History', icon: ClipboardList },
+    { id: 'vitals', label: 'Vitals', icon: Activity },
+    { id: 'report', label: 'AI Report', icon: Zap },
+    { id: 'mindfulness', label: 'Mindfulness', icon: Wind },
+  ];
+
   return (
-    <div className="app-container" style={{ background: '#EBF5FF' }}>
-      <nav className="nav-menu">
+    <div className="app-container">
+      <nav className="nav-menu" aria-label="Main navigation">
         <div className="nav-logo" style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingRight: '20px' }}>
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Leaf size={32} color="#81C784" fill="#81C784" />
-            <span style={{ 
-              position: 'absolute', 
-              color: '#FFD700', 
-              fontWeight: '900', 
-              fontSize: '14px',
-              fontFamily: 'serif',
-              marginTop: '2px'
-            }}>t</span>
-          </div>
+          <img src={treatLogo} alt="treat logo" style={{ height: '44px', width: 'auto', display: 'block' }} />
           <span style={{ fontWeight: 'bold', color: '#2D3436', fontSize: '1.5rem', letterSpacing: '-0.5px' }}>treat</span>
         </div>
-        <div className={`nav-item ${activeTab === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTab('dashboard')}>
-          <Layout size={20} style={activeTab === 'dashboard' ? { color: theme.colors.accentBlue } : {}} /> Dashboard
-        </div>
-        <div 
-          className={`nav-item ${activeTab === 'logs' ? 'active' : ''}`} 
-          onClick={() => setActiveTab('logs')}
-          style={activeTab === 'logs' ? activeNavItemStyle : {}}
-        >
-          <ClipboardList size={20} style={activeTab === 'logs' ? { color: theme.colors.accentBlue } : {}} /> History
-        </div>
-        <div 
-          className={`nav-item ${activeTab === 'vitals' ? 'active' : ''}`} 
-          onClick={() => setActiveTab('vitals')}
-          style={activeTab === 'vitals' ? activeNavItemStyle : {}}
-        >
-          <Activity size={20} style={activeTab === 'vitals' ? { color: theme.colors.accentBlue } : {}} /> Vitals
-        </div>
-        <div 
-          className={`nav-item ${activeTab === 'report' ? 'active' : ''}`} 
-          onClick={() => setActiveTab('report')}
-          style={activeTab === 'report' ? activeNavItemStyle : {}}
-        >
-          <Zap size={20} style={activeTab === 'report' ? { color: theme.colors.accentBlue } : {}} /> AI Report
-        </div>
-        <div 
-          className={`nav-item ${activeTab === 'mindfulness' ? 'active' : ''}`} 
-          onClick={() => setActiveTab('mindfulness')}
-          style={activeTab === 'mindfulness' ? activeNavItemStyle : {}}
-        >
-          <Wind size={20} style={activeTab === 'mindfulness' ? { color: theme.colors.accentBlue } : {}} /> Mindfulness
-        </div>
+        {navItems.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={`nav-item ${activeTab === id ? 'active' : ''}`}
+            aria-current={activeTab === id ? 'page' : undefined}
+            onClick={() => setActiveTab(id)}
+          >
+            <Icon size={20} /> {label}
+          </button>
+        ))}
       </nav>
 
       {activeTab === 'dashboard' && (
         <div className="view-content">
           <header className="header">
-            <h1 style={{ color: '#1A1C1E' }}>Patient Dashboard</h1>
+            <h1 style={{ color: '#1A1C1E', margin: 0 }}>Patient Dashboard</h1>
             <div className="header-actions">
-              <a href="https://cash.app/$Christina-Smith-910" target="_blank" rel="noopener noreferrer" className="btn" style={{ background: '#FFF0F3', border: 'none', color: '#FF4D6D' }}>
+              <a href="https://cash.app/$Christina-Smith-910" target="_blank" rel="noopener noreferrer" className="btn" style={{ background: '#FFF0F3', borderColor: '#FFC2CE', color: '#D81B60', textDecoration: 'none' }}>
                 <Heart size={18} fill="#FF4D6D" /> Support treat
               </a>
             </div>
           </header>
-          
+
           <div className="dashboard-grid">
             <section className="card">
               <h3>Recent Logs</h3>
-              {symptoms.length === 0 ? <p className="text-muted">No symptoms logged yet.</p> : (
+              {symptoms.length === 0 ? (
+                <>
+                  <p className="text-muted">No symptoms logged yet.</p>
+                  <button type="button" className="btn btn-primary" onClick={() => setActiveTab('logs')}>Log a symptom</button>
+                </>
+              ) : (
                 <ul>{symptoms.slice(0, 3).map((s, i) => <li key={i}>{s.name} - {s.date}</li>)}</ul>
               )}
             </section>
             <section className="card">
               <h3>Latest Vitals</h3>
-              {vitalsHistory.length === 0 ? <p className="text-muted">No vitals recorded.</p> : (
-                <p>Last recorded: {vitalsHistory[0].timestamp}</p>
+              {vitalsHistory.length === 0 ? (
+                <>
+                  <p className="text-muted">No vitals recorded.</p>
+                  <button type="button" className="btn btn-primary" onClick={() => setActiveTab('vitals')}>Log vitals</button>
+                </>
+              ) : (
+                <>
+                  <p>Last recorded: {vitalsHistory[0].timestamp}</p>
+                  <button type="button" className="btn" onClick={() => setActiveTab('vitals')}>View trends</button>
+                </>
               )}
+            </section>
+          </div>
+
+          <div className="dashboard-grid" style={{ gridTemplateColumns: '1fr' }}>
+            <section className="card" style={{ textAlign: 'center' }}>
+              <h3>Need a moment?</h3>
+              <p className="text-muted">Guided breathing and silent meditation are one tap away.</p>
+              <button type="button" className="btn" onClick={() => setActiveTab('mindfulness')}>Open Mindfulness Suite</button>
             </section>
           </div>
         </div>
@@ -128,7 +149,7 @@ const App = () => {
       {activeTab === 'logs' && (
         <div className="view-content">
           <h1>Medical History</h1>
-          <p className="text-muted">Log your medications, allergies, and symptoms for your records.</p>
+          <p className="text-muted">Log your medications, allergies, and symptoms for your records. Everything you enter is saved on this device.</p>
           <div style={{ display: 'grid', gap: '2rem' }}>
             <MasterFileImport onImport={handleImport} />
             <SymptomLogger symptoms={symptoms} setSymptoms={setSymptoms} />
@@ -144,7 +165,12 @@ const App = () => {
       {activeTab === 'vitals' && (
         <div className="view-content">
           <h1>Vitals Tracker</h1>
-          <VitalsChart data={vitalsHistory} />
+          <p className="text-muted">Log oxygen, heart rate, blood pressure, and glucose. Entries are saved on this device and shown in the trend chart.</p>
+          {vitalsHistory.length > 0 && (
+            <Suspense fallback={<div className="chart-container" aria-hidden="true" />}>
+              <VitalsChart data={vitalsHistory} />
+            </Suspense>
+          )}
           <VitalsTracker onLogVitals={(v) => setVitalsHistory([v, ...vitalsHistory])} />
         </div>
       )}
@@ -153,20 +179,26 @@ const App = () => {
         <div className="view-content">
           <h1>AI Medical Report</h1>
           <section className="card">
-            <AIReportCompiler 
-              symptoms={symptoms}
-              vitalsHistory={vitalsHistory}
-              medications={medications}
-              allergies={allergies}
-              appointments={appointments}
-              labs={labs}
-              notes={notes}
-              isSubscribed={isSubscribed}
-              setIsSubscribed={setIsSubscribed}
-            />
+            <Suspense fallback={<p className="text-muted">Loading the report compiler…</p>}>
+              <AIReportCompiler
+                symptoms={symptoms}
+                vitalsHistory={vitalsHistory}
+                medications={medications}
+                allergies={allergies}
+                appointments={appointments}
+                labs={labs}
+                notes={notes}
+                isSubscribed={isSubscribed}
+                setIsSubscribed={setIsSubscribed}
+              />
+            </Suspense>
           </section>
         </div>
       )}
+
+      <footer className="app-footer">
+        treat is not a diagnostic tool. Always consult a medical professional for clinical diagnosis and emergency care.
+      </footer>
     </div>
   );
 };

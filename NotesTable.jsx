@@ -4,18 +4,17 @@ import { Plus, Trash2 } from 'lucide-react';
 
 const NotesTable = ({ notes, setNotes }) => {
   const [newNote, setNewNote] = useState('');
-  const iconOutline = { filter: 'drop-shadow(1px 1px 0 #000) drop-shadow(-1px 1px 0 #000) drop-shadow(1px -1px 0 #000) drop-shadow(-1px -1px 0 #000)' };
+  const [confirmingIndex, setConfirmingIndex] = useState(null);
 
   const handleAdd = () => {
     if (!newNote.trim()) return;
-    setNotes([{ text: newNote, date: new Date().toLocaleString() }, ...notes]);
+    setNotes([{ text: newNote.trim(), date: new Date().toLocaleString() }, ...notes]);
     setNewNote('');
   };
 
   const handleDelete = (index) => {
-    if (window.confirm("Delete this note?")) {
-      setNotes(notes.filter((_, i) => i !== index));
-    }
+    setNotes(notes.filter((_, i) => i !== index));
+    setConfirmingIndex(null);
   };
 
   return (
@@ -36,16 +35,24 @@ const NotesTable = ({ notes, setNotes }) => {
             fontFamily: 'inherit'
           }}
         />
-        <button onClick={handleAdd} style={{ background: theme.colors.leafGreen, border: 'none', color: 'white', textShadow: '1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000', borderRadius: '8px', padding: '10px', cursor: 'pointer', alignSelf: 'flex-start' }}>
-          <Plus size={24} style={iconOutline} />
+        <button onClick={handleAdd} aria-label="Add note" style={{ background: theme.colors.leafGreen, border: 'none', color: 'white', borderRadius: '8px', padding: '10px', cursor: 'pointer', alignSelf: 'flex-start', minWidth: '44px', minHeight: '44px' }}>
+          <Plus size={24} />
         </button>
       </div>
       <div style={{ display: 'grid', gap: '10px' }}>
         {notes.map((note, idx) => (
           <div key={idx} style={{ background: 'white', padding: '15px', borderRadius: '12px', border: '1px solid #E3F2FD' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
               <span style={{ fontSize: '0.8rem', color: '#888' }}>{note.date}</span>
-              <Trash2 size={16} color={theme.colors.errorRed} style={{ cursor: 'pointer', ...iconOutline }} onClick={() => handleDelete(idx)} />
+              {confirmingIndex === idx ? (
+                <span style={{ fontSize: '0.8rem' }}>
+                  Delete?{' '}
+                  <button type="button" onClick={() => handleDelete(idx)} style={{ background: theme.colors.errorRed, color: 'white', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer', fontWeight: 'bold' }}>Yes</button>{' '}
+                  <button type="button" onClick={() => setConfirmingIndex(null)} style={{ background: 'none', border: '1px solid #ccc', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer' }}>No</button>
+                </span>
+              ) : (
+                <button type="button" aria-label="Delete note" onClick={() => setConfirmingIndex(idx)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}><Trash2 size={16} color={theme.colors.errorRed} /></button>
+              )}
             </div>
             <p style={{ margin: 0, color: theme.colors.textDark, fontSize: '0.95rem', whiteSpace: 'pre-wrap' }}>{note.text}</p>
           </div>

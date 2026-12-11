@@ -56,7 +56,7 @@ const CheckoutForm = ({ onSubscriptionSuccess }) => {
       <h4 style={{ color: theme.colors.textDark, marginBottom: '15px' }}>Subscribe for AI Reports</h4>
       <CardElement options={{ style: { base: { fontSize: '16px' } } }} /> {/* Stripe's secure card input */}
       {error && <div style={{ color: theme.colors.errorRed, marginTop: '10px' }}>{error}</div>}
-      <button type="submit" disabled={!stripe || loading} style={{ ...inputStyle, marginTop: '20px', backgroundColor: theme.colors.leafGreen, color: '#FFFFFF', textShadow: '1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000', cursor: 'pointer' }}>
+      <button type="submit" disabled={!stripe || loading} style={{ ...inputStyle, marginTop: '20px', backgroundColor: theme.colors.leafGreen, color: '#FFFFFF', fontWeight: 'bold', cursor: 'pointer', minHeight: '44px' }}>
         {loading ? 'Processing...' : 'Pay $5/month'}
       </button>
     </form>

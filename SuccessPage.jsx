@@ -27,16 +27,16 @@ const SuccessPage = () => {
             gap: '8px', 
             margin: '0 auto',
             padding: '12px 24px', 
-            backgroundColor: theme.colors.accentBlue, 
+            backgroundColor: theme.colors.accentBlue,
             color: 'white',
-            textShadow: '1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000',
-            border: 'none', 
-            borderRadius: '25px', 
+            border: 'none',
+            borderRadius: '25px',
             cursor: 'pointer',
-            fontWeight: 'bold'
+            fontWeight: 'bold',
+            minHeight: '44px'
           }}
         >
-          <ArrowLeft size={18} style={{ filter: 'drop-shadow(1px 1px 0 #000) drop-shadow(-1px 1px 0 #000) drop-shadow(1px -1px 0 #000) drop-shadow(-1px -1px 0 #000)' }} /> Return to App
+          <ArrowLeft size={18} /> Return to App
         </button>
       </div>
     </div>

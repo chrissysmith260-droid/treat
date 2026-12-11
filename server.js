@@ -54,11 +54,11 @@ app.post('/api/ai/generate-report', async (req, res) => {
     return res.status(503).json({ error: 'GOOGLE_API_KEY is not configured' });
   }
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GOOGLE_API_KEY}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${process.env.GOOGLE_API_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req.body),
-      signal: AbortSignal.timeout(30000) // 30 second timeout
+      signal: AbortSignal.timeout(55000) // 55 second timeout (Vercel Hobby functions cap at 60s)
     });
     
     if (!response.ok) {

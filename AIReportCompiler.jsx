@@ -379,8 +379,12 @@ This report is intended to facilitate clinical discussion with a healthcare prov
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(`Gemini API error: ${response.status} - ${errorData.error.message}`);
+          const errorData = await response.json().catch(() => ({}));
+          const detail = typeof errorData.error === 'string' ? errorData.error : errorData.error?.message || '';
+          if (response.status === 503 && /GOOGLE_API_KEY/i.test(detail)) {
+            throw new Error('The report service is not set up yet — the Google API key is missing.');
+          }
+          throw new Error(`Gemini API error: ${response.status}${detail ? ' - ' + detail : ''}`);
         }
 
         const data = await response.json();
